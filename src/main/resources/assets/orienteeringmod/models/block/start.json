@@ -1,0 +1,6 @@
+{
+  "parent": "orienteeringmod:block/marker",
+  "textures": {
+    "flag": "minecraft:block/purple_concrete"
+  }
+}

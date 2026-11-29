@@ -1,0 +1,14 @@
+{
+  "groups": [
+    {
+      "name": "Pine",
+      "players": [
+        "Alice",
+        "Bob"
+      ],
+      "courses": [
+        "together"
+      ]
+    }
+  ]
+}

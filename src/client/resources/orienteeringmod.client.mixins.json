@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "com.poamc.orienteeringmod.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ExampleClientMixin",
+    "CourseMapPoseMixin",
+    "CourseMapStateMixin",
+    "HandProjectionAccessor",
+    "CourseMapIconMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "version": 4,
+  "matchname": "team-demo",
+  "matchtype": "team",
+  "defaultcourse": "together",
+  "worldmode": "training",
+  "useplayerroster": true,
+  "announcestart": false,
+  "admin": [
+    "Organizer"
+  ],
+  "spectator": [],
+  "spawn": [
+    0,
+    65,
+    2
+  ],
+  "deathpolicy": "penalty",
+  "backpenalty": 1,
+  "deathpenalty": 2,
+  "spawnradius": 0,
+  "drawcompass": false,
+  "nightvision": false,
+  "customfalldamage": false,
+  "courses": [
+    {
+      "name": "together",
+      "coursetype": "team",
+      "cplist": [
+        31,
+        32
+      ],
+      "partitionedcp": [
+        41,
+        42
+      ],
+      "validtime": 20,
+      "start": [
+        2,
+        65,
+        0
+      ],
+      "needteleport": false
+    }
+  ]
+}

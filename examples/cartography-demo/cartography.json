@@ -1,0 +1,73 @@
+{
+  "regionNW": [
+    -3,
+    0
+  ],
+  "regionSE": [
+    12,
+    8
+  ],
+  "maxairgap": 5,
+  "displaygap": [
+    "minecraft:leaves"
+  ],
+  "decrease": 3,
+  "emph": [
+    "minecraft:log"
+  ],
+  "ground": [
+    {
+      "material": "minecraft:grass",
+      "R": 90,
+      "G": 150,
+      "B": 60
+    },
+    {
+      "material": "minecraft:dirt",
+      "R": 130,
+      "G": 90,
+      "B": 60
+    },
+    {
+      "material": "minecraft:stone",
+      "R": 160,
+      "G": 160,
+      "B": 160
+    },
+    {
+      "material": "minecraft:water",
+      "R": 65,
+      "G": 145,
+      "B": 210
+    },
+    {
+      "material": "minecraft:log",
+      "R": 105,
+      "G": 77,
+      "B": 47
+    },
+    {
+      "material": "minecraft:leaves",
+      "R": 70,
+      "G": 130,
+      "B": 52
+    }
+  ],
+  "penetrate": [
+    "minecraft:air"
+  ],
+  "foliage": [
+    {
+      "material": "minecraft:leaves",
+      "R": 40,
+      "G": 120,
+      "B": 30
+    },
+    {
+      "material": "minecraft:leaves2",
+      "R": 65,
+      "G": 110,
+      "B": 35
+    }
+  ]
+}

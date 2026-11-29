@@ -1,0 +1,40 @@
+{
+  "version": 4,
+  "matchname": "classic-demo",
+  "matchtype": "single",
+  "defaultcourse": "short",
+  "worldmode": "training",
+  "useplayerroster": false,
+  "announcestart": false,
+  "deathpolicy": "penalty",
+  "deathpenalty": 0,
+  "spawnradius": 0,
+  "drawcompass": false,
+  "nightvision": false,
+  "customfalldamage": false,
+  "spawn": [
+    0,
+    65,
+    2
+  ],
+  "admin": [],
+  "spectator": [],
+  "courses": [
+    {
+      "name": "short",
+      "coursetype": "classic",
+      "cplist": [
+        31,
+        32
+      ],
+      "validtime": 20,
+      "start": [
+        2,
+        65,
+        0
+      ],
+      "needteleport": false,
+      "welcome": "short · 31 → 32"
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+package com.poamc.orienteeringmod.client
+
+import com.poamc.orienteeringmod.OrienteeringMod.id
+import com.poamc.orienteeringmod.game.CheckpointEntity
+import com.poamc.orienteeringmod.game.NavigationState
+import com.poamc.orienteeringmod.game.RaceTools
+import com.poamc.orienteeringmod.game.Station
+import com.poamc.orienteeringmod.game.Stations
+import com.poamc.orienteeringmod.race.formatRaceTime
+import com.poamc.orienteeringmod.race.writeAtomically
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.network.chat.Component
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.HitResult
+import org.slf4j.LoggerFactory
+import java.io.IOException
+import java.nio.file.Files
+import java.util.Properties
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+internal object RaceHud {
+    private enum class Corner(val right: Boolean, val bottom: Boolean) {
+        TOP_RIGHT(true, false), TOP_LEFT(false, false), BOTTOM_LEFT(false, true), BOTTOM_RIGHT(true, true)
+    }
+
+    private val settings = FabricLoader.getInstance().configDir.resolve("orienteering-client.cfg")
+    private val logger = LoggerFactory.getLogger("orienteeringmod.hud")
+    private var corner = Corner.BOTTOM_RIGHT
+    private var visible = true
+    private var state = NavigationState.EMPTY
+    private var syncTick = 0L
+
+    fun register() {
+        RaceTools.registerClient { state.has(NavigationState.RUNNING) }
+        loadSettings()
+        ClientPlayNetworking.registerGlobalReceiver(NavigationState.TYPE) { update, context ->
+            val client = context.client()
+            state = update
+            syncTick = client.level?.gameTime ?: 0
+            if (state.match.isEmpty()) {
+                RaceTrack.close()
+            } else {
+                RaceTrack.select(client, state)
+            }
+        }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
+            state = NavigationState.EMPTY
+            RaceTrack.close()
+        }
+        ClientTickEvents.END_CLIENT_TICK.register tick@{ client ->
+            val player = client.player ?: return@tick
+            if (state.has(NavigationState.RUNNING) && !player.isDeadOrDying) {
+                RaceTrack.sample(player.level().gameTime, player.x, player.z)
+            }
+        }
+        HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, id("navigation")) { graphics, _ ->
+            draw(
+                graphics
+            )
+        }
+    }
+
+    private fun loadSettings() {
+        if (!Files.isRegularFile(settings)) {
+            return
+        }
+        try {
+            val properties = Properties()
+            Files.newBufferedReader(settings).use(properties::load)
+            corner = Corner.entries.find { it.name == properties.getProperty("compassPosition") } ?: Corner.BOTTOM_RIGHT
+            visible = properties.getProperty("compassVisible", "true").toBooleanStrictOrNull() ?: true
+        } catch (error: IOException) {
+            logger.warn("无法读取指北针设置", error)
+        }
+    }
+
+    fun moveCompass() {
+        corner = Corner.entries[(corner.ordinal + 1) % Corner.entries.size]
+        saveSettings()
+    }
+
+    fun toggleCompass() {
+        visible = !visible
+        saveSettings()
+    }
+
+    private fun saveSettings() {
+        try {
+            writeAtomically(settings, "compassPosition=${corner.name}\ncompassVisible=$visible\n".toByteArray())
+        } catch (error: IOException) {
+            logger.warn("无法保存指北针设置", error)
+        }
+    }
+
+    private fun draw(graphics: GuiGraphicsExtractor) {
+        val client = Minecraft.getInstance()
+        val level = client.level ?: return
+        val target = target(client)
+        if (target != null && client.gui.screen() == null) {
+            val y = graphics.guiHeight() / 2 + 10
+            graphics.centeredText(client.font, target, graphics.guiWidth() / 2, y, -1)
+        }
+        if (state.has(NavigationState.SCORE_CLOCK)) {
+            val elapsed = state.elapsedTicks + (level.gameTime - syncTick).coerceAtLeast(0)
+            val clock = Component.translatable("orienteeringmod.time", formatRaceTime(elapsed / 2))
+            val y = if (client.gui.screen() is MapInspectionScreen) {
+                27
+            } else {
+                5
+            }
+            graphics.centeredText(client.font, clock, graphics.guiWidth() / 2, y, -1)
+        }
+        if (visible && state.has(NavigationState.COMPASS)) {
+            compass(graphics, client)
+        }
+    }
+
+    private fun target(client: Minecraft): Component? {
+        val hit = client.hitResult as? BlockHitResult ?: return null
+        val level = client.level ?: return null
+        if (hit.type != HitResult.Type.BLOCK) {
+            return null
+        }
+        val block = level.getBlockState(hit.blockPos)
+        return when (Stations.kind(block)) {
+            Station.START, Station.FINISH -> {
+                block.block.name
+            }
+
+            Station.CHECKPOINT -> {
+                val code = (level.getBlockEntity(hit.blockPos) as? CheckpointEntity)?.code ?: -1
+                checkpointName(code, block.block.name)
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
+
+    private fun checkpointName(code: Int, label: Component): Component = if (code < 0) {
+        label
+    } else {
+        Component.translatable("orienteeringmod.target.checkpoint", code)
+    }
+
+    private fun compass(graphics: GuiGraphicsExtractor, client: Minecraft) {
+        val x = if (corner.right) {
+            graphics.guiWidth() - 21
+        } else {
+            21
+        }
+        val y = if (corner.bottom) {
+            graphics.guiHeight() - 21
+        } else {
+            21
+        }
+        val angle = Math.toRadians(180.0 - client.gameRenderer.mainCamera().yRot())
+        val pose = graphics.pose()
+        pose.pushMatrix().translate(x.toFloat(), y.toFloat()).rotate(angle.toFloat())
+        graphics.fill(-1, -10, 2, 0, 0xffed4840.toInt())
+        graphics.fill(-1, 0, 2, 10, 0xffebe2d3.toInt())
+        graphics.fill(-2, -2, 3, 3, 0xff523b30.toInt())
+        pose.popMatrix()
+        graphics.centeredText(
+            client.font,
+            "N",
+            x + (sin(angle) * 14).roundToInt(),
+            y - (cos(angle) * 14).roundToInt() - 4,
+            -1
+        )
+    }
+}

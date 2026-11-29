@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "orienteeringmod",
+  "version": "${version}",
+  "name": "OrienteeringMod",
+  "description": "Host orienteering races with course maps, numbered checkpoints and split times.",
+  "license": "Apache-2.0",
+  "icon": "assets/orienteeringmod/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      {
+        "value": "com.poamc.orienteeringmod.OrienteeringMod",
+        "adapter": "kotlin"
+      }
+    ],
+    "client": [
+      {
+        "value": "com.poamc.orienteeringmod.client.OrienteeringModClient",
+        "adapter": "kotlin"
+      }
+    ]
+  },
+  "mixins": [
+    "orienteeringmod.mixins.json",
+    {
+      "config": "orienteeringmod.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-language-kotlin": "*"
+  }
+}

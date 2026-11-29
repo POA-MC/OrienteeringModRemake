@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "com.poamc.orienteeringmod.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ExampleMixin",
+    "CommandSourceAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

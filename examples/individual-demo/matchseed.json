@@ -1,0 +1,55 @@
+{
+  "version": 4,
+  "matchname": "individual-demo",
+  "matchtype": "single",
+  "defaultcourse": "all",
+  "worldmode": "training",
+  "useplayerroster": true,
+  "announcestart": true,
+  "admin": [
+    "Alice",
+    "Organizer"
+  ],
+  "spectator": [
+    "Observer"
+  ],
+  "deathpolicy": "penalty",
+  "deathpenalty": 2,
+  "backpenalty": 1,
+  "spawnradius": 4,
+  "nightvision": true,
+  "customfalldamage": true,
+  "spawn": [
+    0,
+    65,
+    2
+  ],
+  "courses": [
+    {
+      "name": "all",
+      "coursetype": "fullpoint",
+      "cplist": [
+        31,
+        32
+      ],
+      "validtime": 15
+    },
+    {
+      "name": "points",
+      "coursetype": "score",
+      "cplist": [
+        31,
+        32
+      ],
+      "validtime": 10,
+      "defaultscoresetting": false,
+      "scorelist": [
+        4,
+        7
+      ],
+      "overtimepermit": 2,
+      "overtimepenalty": 3
+    }
+  ],
+  "drawcompass": true
+}

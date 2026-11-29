@@ -1,0 +1,16 @@
+{
+  "groups": [
+    {
+      "name": "Alice",
+      "courses": [
+        "all"
+      ]
+    },
+    {
+      "name": "Bob",
+      "courses": [
+        "points"
+      ]
+    }
+  ]
+}
