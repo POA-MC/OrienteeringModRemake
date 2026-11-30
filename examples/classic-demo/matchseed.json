@@ -9,7 +9,7 @@
   "deathpolicy": "penalty",
   "deathpenalty": 0,
   "spawnradius": 0,
-  "drawcompass": false,
+  "drawcompass": true,
   "nightvision": false,
   "customfalldamage": false,
   "spawn": [

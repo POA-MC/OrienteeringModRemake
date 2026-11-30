@@ -7,7 +7,8 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.nio.file.Files
-import java.util.UUID
+import java.nio.file.Path
+import java.util.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -21,6 +22,15 @@ class RaceStorageTest {
         "version":4, "matchtype":"single", "matchname":"spring", "defaultcourse":"short",
         "spawn":[0,65,2], "courses":[{"name":"short","cplist":[31,32],"validtime":20}]
     }"""
+
+    @Test
+    fun exampleRacesEnableTheCompass() {
+        for (name in listOf("classic-demo", "individual-demo", "relay-demo", "team-demo")) {
+            val file = Path.of("examples", name, "matchseed.json")
+            val match = raceJson.decodeFromString<RaceMatch>(Files.readString(file))
+            assertTrue(match.drawCompass, name)
+        }
+    }
 
     @Test
     fun interruptedRaceAndTwoIndependentResultsSurviveReload() {

@@ -19,7 +19,7 @@
   "backpenalty": 1,
   "deathpenalty": 2,
   "spawnradius": 0,
-  "drawcompass": false,
+  "drawcompass": true,
   "nightvision": false,
   "customfalldamage": false,
   "courses": [
