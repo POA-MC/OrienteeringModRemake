@@ -23,10 +23,12 @@ import java.nio.file.Files
 import java.util.Properties
 import java.util.WeakHashMap
 
+/** Applies race-wide rules every tick: roles, food, night vision, fall damage and death handling. */
 internal object RaceEnvironment {
     private var forceFoodLevel = false
     private val raceNightVision = WeakHashMap<ServerPlayer, MobEffectInstance>()
 
+    /** Read the server-wide `orienteering.cfg`, creating it with defaults on first start. */
     fun readConfig() {
         forceFoodLevel = false
         val file = FabricLoader.getInstance().configDir.resolve("orienteering.cfg")
@@ -41,6 +43,7 @@ internal object RaceEnvironment {
         }
     }
 
+    /** Admit or kick roster outsiders and force spectator or adventure mode where required. */
     fun applyRole(player: ServerPlayer): Boolean {
         if (!player.connection.isAcceptingMessages) {
             return false
@@ -101,6 +104,7 @@ internal object RaceEnvironment {
         }
     }
 
+    /** Custom fall damage: heavy falls become lethal void damage, light falls are halved. */
     private fun allowDamage(entity: LivingEntity, source: DamageSource, amount: Float): Boolean {
         if (entity !is ServerPlayer || !source.`is`(DamageTypes.FALL) || RaceServer.active?.match?.customFallDamage != true) {
             return true
@@ -114,6 +118,7 @@ internal object RaceEnvironment {
         return false
     }
 
+    /** Record the death and pick where the runner comes back: near the body or at the center. */
     private fun afterDeath(player: ServerPlayer) {
         val race = RaceServer.active ?: return
         if (!race.isRunning(player.uuid)) {
@@ -137,6 +142,7 @@ internal object RaceEnvironment {
         }
     }
 
+    /** Move the player to the respawn point stored at death time. */
     private fun afterRespawn(player: ServerPlayer) {
         val race = RaceServer.active ?: return
         val destination = race.run(player.uuid)?.pendingRespawn ?: return
@@ -146,6 +152,7 @@ internal object RaceEnvironment {
         }
     }
 
+    /** Add or remove the hidden race night vision effect without touching potions the player owns. */
     private fun updateNightVision(player: ServerPlayer, enabled: Boolean) {
         val current = player.getEffect(MobEffects.NIGHT_VISION)
         val owned = current != null && current === raceNightVision[player] &&
@@ -163,6 +170,7 @@ internal object RaceEnvironment {
         }
     }
 
+    /** Find a random standable surface within [radius] of the player, or null if none is loaded. */
     fun surfaceNear(player: ServerPlayer, radius: Int): RacePosition? {
         val level = player.level()
         val center = player.blockPosition()

@@ -13,12 +13,15 @@ import net.minecraft.server.dialog.input.TextInput
 import net.minecraft.server.level.ServerPlayer
 import java.util.*
 
+/** Dialog that lets an organizer type the control number for a checkpoint block. */
 object CheckpointEditor {
+    /** Only organizers (or players allowed to build outside a race) may number checkpoints. */
     private fun canEdit(player: ServerPlayer, pos: BlockPos): Boolean {
         val authorized = RaceServer.active?.organizer(player.gameProfile.name, player.isOperator()) ?: player.mayBuild()
         return authorized && !player.isSpectator && player.level().mayInteract(player, pos)
     }
 
+    /** Open the number input dialog; the OK button runs `/ORT setPoint`. */
     fun open(player: ServerPlayer, pos: BlockPos) {
         if (!canEdit(player, pos)) {
             return
@@ -43,6 +46,7 @@ object CheckpointEditor {
         player.openDialog(Holder.direct(ConfirmationDialog(dialog, save, cancel)))
     }
 
+    /** Apply a control number entered through `/ORT setPoint` or the dialog. */
     fun assign(player: ServerPlayer, pos: BlockPos, code: Int) {
         require(canEdit(player, pos) && player.isWithinBlockInteractionRange(pos, 0.0)) {
             "请在可以布设检查点的位置近距离编号"

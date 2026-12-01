@@ -27,6 +27,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** Client HUD: race clock, compass, target block names and the saved compass preferences. */
 internal object RaceHud {
     private enum class Corner(val right: Boolean, val bottom: Boolean) {
         TOP_RIGHT(true, false), TOP_LEFT(false, false), BOTTOM_LEFT(false, true), BOTTOM_RIGHT(true, true)
@@ -101,6 +102,7 @@ internal object RaceHud {
         }
     }
 
+    /** Draw the clock, compass and the name of the aimed station. */
     private fun draw(graphics: GuiGraphicsExtractor) {
         val client = Minecraft.getInstance()
         val level = client.level ?: return
@@ -124,6 +126,7 @@ internal object RaceHud {
         }
     }
 
+    /** Label for the station under the crosshair, including its control code when numbered. */
     private fun target(client: Minecraft): Component? {
         val hit = client.hitResult as? BlockHitResult ?: return null
         val level = client.level ?: return null
@@ -153,6 +156,7 @@ internal object RaceHud {
         Component.translatable("orienteeringmod.target.checkpoint", code)
     }
 
+    /** Pointer needle rotating with the camera, with the N label around it. */
     private fun compass(graphics: GuiGraphicsExtractor, client: Minecraft) {
         val x = if (corner.right) {
             graphics.guiWidth() - 21

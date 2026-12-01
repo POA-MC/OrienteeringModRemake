@@ -4,6 +4,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.*
 
+/**
+ * Runtime state of one round: the match rules, roster, world mode and every player's entry.
+ * All mutations are persisted to `rounds/<round>/players/` before they take effect.
+ */
 class RaceSession internal constructor(
     val directory: Path,
     private val round: Path,
@@ -37,12 +41,15 @@ class RaceSession internal constructor(
 
     val mode: WorldMode get() = settings.mode
 
+    /** Organizers may run the race, open it, switch modes and edit everyone's course. */
     fun organizer(name: String, operator: Boolean) =
         name !in match.spectators && (operator || name in match.admins || mode == WorldMode.ADMIN)
 
+    /** A roster-enabled race only admits listed runners, spectators and organizers. */
     fun admitted(name: String, operator: Boolean): Boolean =
         !match.useRoster || roster.groupOf(name) != null || name in match.spectators || organizer(name, operator)
 
+    /** Resolve the course a player currently runs or will run on their next start. */
     fun courseFor(player: UUID, name: String, operator: Boolean = false): RaceCourse {
         require(name !in match.spectators) { "旁观者没有参赛路线" }
         require(admitted(name, operator)) { "$name 不在本场比赛名册中" }
@@ -51,6 +58,7 @@ class RaceSession internal constructor(
         return match.course(players[player]?.assignedCourse ?: assigned ?: match.defaultCourse)
     }
 
+    /** Team or relay label shown in chat; relays also include the leg number. */
     fun groupLabel(name: String): String? {
         if (match.type == MatchType.SINGLE) {
             return null
@@ -65,16 +73,19 @@ class RaceSession internal constructor(
 
     fun run(player: UUID): PlayerRun? = players[player]?.run
 
+    /** True while the player has started but not yet punched the finish. */
     fun isRunning(player: UUID): Boolean = run(player)?.let { it.finishTick == null } == true
 
     private fun running(player: UUID): PlayerRun = run(player)?.takeIf { it.finishTick == null }
         ?: throw IllegalArgumentException("你当前没有进行中的比赛")
 
+    /** Open or close the start for races that use manual opening. */
     fun setOpen(open: Boolean) {
         require(match.manualOpening) { "本场比赛自动开放" }
         configure(settings.copy(opened = open))
     }
 
+    /** Cycle training → match → admin and persist the new mode. */
     fun cycleMode(): WorldMode {
         configure(settings.copy(mode = mode.next()))
         return mode
@@ -85,11 +96,16 @@ class RaceSession internal constructor(
         settings = next
     }
 
+    /** Archive the current round and start a fresh one, keeping course assignments. */
     fun clearPlayers(): RaceSession {
         val assignments = players.filterValues { it.assignedCourse != null }.mapValues { it.value.copy(run = null) }
         return RaceStorage(directory.parent).newRound(directory, match, roster.definitions, settings, assignments)
     }
 
+    /**
+     * Assign a new course. Organizers may do this at any time; runners only when allowed and not on course.
+     * An unfinished run keeps its start, punches and penalties but is graded against the new course.
+     */
     fun changeCourse(player: UUID, name: String, course: String, operator: Boolean, byOrganizer: Boolean) {
         require(match.type == MatchType.SINGLE) { "队伍路线由名册固定，不能换线" }
         courseFor(player, name, operator)
@@ -109,6 +125,10 @@ class RaceSession internal constructor(
         save(player, PlayerEntry(course, updated))
     }
 
+    /**
+     * Start a run at [tick], enforcing mode, roster and relay hand-off rules.
+     * [teleport] moves the player when the course sends them to its own start.
+     */
     fun start(
         player: UUID, name: String, tick: Long, position: RacePosition? = null, operator: Boolean = false,
         teleport: (RacePosition) -> Unit = {},
@@ -146,6 +166,7 @@ class RaceSession internal constructor(
 
     private fun groupRun(name: String): PlayerRun? = groupRunnerIds[name]?.let(::run)
 
+    /** A relay leg may only start after the previous leg finished, and a started leg cannot restart. */
     private fun checkHandoff(name: String) {
         val members = requireNotNull(roster.groupOf(name)).members
         val leg = members.indexOfFirst { it.name == name }
@@ -156,12 +177,15 @@ class RaceSession internal constructor(
         }
     }
 
+    /** Record a control punch on the player's current run. */
     fun punch(player: UUID, code: Int, tick: Long, position: RacePosition? = null) =
         saveRun(player, running(player).punch(code, tick, position))
 
+    /** End the current run and optionally send the player back to the race center. */
     fun finish(player: UUID, tick: Long, returnToCenter: () -> Unit = {}) =
         saveRun(player, running(player).finish(tick), returnToCenter)
 
+    /** Teleport the player back to their last punch (or the start) and count a penalty. */
     fun back(player: UUID, tick: Long, from: RacePosition, teleport: (RacePosition) -> Unit = {}): BackRecord {
         val run = running(player)
         val record = run.back(tick, from, match)
@@ -169,6 +193,7 @@ class RaceSession internal constructor(
         return record
     }
 
+    /** Escape a stuck spot; counts as a death while on course, free otherwise. */
     fun stuck(player: UUID, tick: Long, from: RacePosition, teleport: () -> Unit = {}) {
         if (isRunning(player)) {
             val run = running(player).recordDeath(tick, from, PenaltyCause.STUCK)
@@ -178,6 +203,7 @@ class RaceSession internal constructor(
         }
     }
 
+    /** Apply the death policy: disqualify immediately or keep running with a penalty and pending respawn. */
     fun died(player: UUID, tick: Long, from: RacePosition, respawn: RacePosition) {
         val run = running(player).recordDeath(tick, from, PenaltyCause.DEATH)
         val abort = match.deathPolicy == DeathPolicy.ABORT
@@ -189,11 +215,13 @@ class RaceSession internal constructor(
         saveRun(player, run.copy(aborted = abort, finishTick = finishTick, pendingRespawn = respawn))
     }
 
+    /** Clear the pending respawn once the player has been moved back into the race. */
     fun respawned(player: UUID) {
         val run = run(player) ?: return
         saveRun(player, run.copy(pendingRespawn = null))
     }
 
+    /** Persist [run] first, then [move]; restore the previous entry if the move fails. */
     private fun saveRun(player: UUID, run: PlayerRun, move: () -> Unit = {}): PlayerRun {
         val previous = players[player]
         save(player, PlayerEntry(previous?.assignedCourse, run))
@@ -217,6 +245,10 @@ class RaceSession internal constructor(
         players[player] = entry
     }
 
+    /**
+     * Result shown when a runner right-clicks the main station: writes the receipt file and returns
+     * the text for chat. Team and relay races delegate to [GroupResult].
+     */
     fun gradeStrip(player: UUID, playerName: String? = null): String {
         if (match.type != MatchType.SINGLE) {
             val name = run(player)?.playerName ?: playerName
@@ -237,6 +269,7 @@ class RaceSession internal constructor(
         return strip.trimEnd()
     }
 
+    /** Write `0_stat.txt` and `1_statdetail.txt`; returns the number of summary rows. */
     fun exportStatistics(): Int {
         val runs = players.values.mapNotNull { it.run }.sortedBy { it.playerName }
         val rows = if (match.type == MatchType.SINGLE) {

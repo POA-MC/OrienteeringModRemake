@@ -1,5 +1,9 @@
 package com.poamc.orienteeringmod.race
 
+/**
+ * Scores a relay or team entry: relays sum finished legs, teams take the slowest member and
+ * require every shared checkpoint to be covered.
+ */
 internal class GroupResult(
     private val match: RaceMatch, private val group: RaceGroup, lookup: (String) -> PlayerRun?,
 ) {
@@ -32,6 +36,7 @@ internal class GroupResult(
     }
     private val teamQualified = allEnded && qualifiedCount == members.size && missing.isEmpty()
 
+    /** Summary row for `0_stat.txt`; relays show qualified legs, teams show T/F. */
     fun summaryRow(): String? {
         if (!published) {
             return null

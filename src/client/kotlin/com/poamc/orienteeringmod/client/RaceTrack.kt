@@ -25,6 +25,7 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /** One append-only journal per runner and start. An export reads exactly the requested prefix. */
+/** Follows the selected run, switches journal files on a new attempt and renders the track PNG. */
 internal object RaceTrack {
     private val logger = LoggerFactory.getLogger("orienteeringmod.track")
     private val exports =
@@ -37,6 +38,7 @@ internal object RaceTrack {
     private fun journal(state: NavigationState, player: UUID) = FabricLoader.getInstance().configDir
         .resolve("orienteering/${state.round}/$player/${state.attempt}.bin")
 
+    /** Point the journal at this attempt and sample or export as the state requests. */
     fun select(client: Minecraft, state: NavigationState) {
         val player = client.player ?: return
         val file = journal(state, player.uuid)
@@ -54,6 +56,7 @@ internal object RaceTrack {
         }
     }
 
+    /** Append one X/Z sample, at most once every 10 ticks. */
     fun sample(tick: Long, x: Double, z: Double) {
         val file = path ?: return
         val previous = lastTick
@@ -124,6 +127,7 @@ internal object RaceTrack {
 
 }
 
+/** Renders a binary track journal to a transparent PNG, colored by movement speed. */
 private object TrackImage {
     private inline fun points(file: Path, count: Long, visit: (Double, Double) -> Unit) {
         DataInputStream(Files.newInputStream(file).buffered()).use { input ->
@@ -143,6 +147,7 @@ private object TrackImage {
         }
     }
 
+    /** Draw the journal into [output]; returns false when there are no samples yet. */
     fun write(file: Path, output: Path): Boolean {
         if (!Files.isRegularFile(file)) {
             return false

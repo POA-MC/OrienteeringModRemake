@@ -2,15 +2,21 @@ package com.poamc.orienteeringmod.race
 
 import kotlinx.serialization.Serializable
 
+/** Parsed `roster.json`: every team, relay squad or individual assignment. */
 @Serializable
 internal data class RosterFile(val groups: List<RosterGroup>)
 
+/** One roster entry; relays list one course per leg, teams share a single course. */
 @Serializable
 internal data class RosterGroup(val name: String, val courses: List<String>, val players: List<String>? = null)
 
+/** A player and the course they were entered on. */
 internal data class RosterMember(val name: String, val course: String)
+
+/** A resolved roster entry: an individual, a relay team or a team. */
 internal data class RaceGroup(val name: String, val members: List<RosterMember>)
 
+/** Resolves roster entries into groups and per-player course lookups. */
 internal class RaceRoster(match: RaceMatch, val definitions: List<RosterGroup>) {
     val groups: List<RaceGroup>
     private val groupsByPlayer = mutableMapOf<String, RaceGroup>()
@@ -31,6 +37,7 @@ internal class RaceRoster(match: RaceMatch, val definitions: List<RosterGroup>) 
         }
     }
 
+    /** Expand one roster entry into concrete members according to the match type. */
     private fun resolveGroup(match: RaceMatch, spec: RosterGroup): RaceGroup {
         val name = requireFileName(spec.name)
         val courses = spec.courses.map(match::course)
@@ -58,5 +65,7 @@ internal class RaceRoster(match: RaceMatch, val definitions: List<RosterGroup>) 
     }
 
     fun groupOf(player: String): RaceGroup? = groupsByPlayer[player]
+
+    /** The course assigned to [player] by the roster, if any. */
     fun courseOf(player: String): String? = coursesByPlayer[player]
 }

@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Supplies the course map texture to the vanilla first-person map render state. */
 @Mixin(FirstPersonHandsAndItems.class)
 public abstract class CourseMapStateMixin {
     @Inject(method = "extractMapRenderState", at = @At("HEAD"), cancellable = true)

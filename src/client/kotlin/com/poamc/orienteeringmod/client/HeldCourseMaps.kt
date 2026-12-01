@@ -19,6 +19,7 @@ import org.joml.Vector3f
 import java.util.EnumMap
 
 /** Restrict the actual first-person projection to the plane of this piece of paper. */
+/** A held map projected onto its real in-world plane, so the cursor maps to paper coordinates. */
 internal class ProjectedPaper(val hash: String, clip: Matrix4f) {
     private val plane = Matrix3f(
         clip.m00() * 128, clip.m01() * 128, clip.m03() * 128,
@@ -27,6 +28,7 @@ internal class ProjectedPaper(val hash: String, clip: Matrix4f) {
     )
     private val inverse = plane.invert(Matrix3f())
 
+    /** Convert a screen pixel to a paper coordinate, or null when the ray misses the sheet. */
     fun at(x: Double, y: Double, width: Int, height: Int): PaperPoint? {
         val p = inverse.transform(Vector3f((2 * x / width - 1).toFloat(), (1 - 2 * y / height).toFloat(), 1f))
         if (!p.z.isFinite() || p.z <= 0f) {
@@ -35,6 +37,7 @@ internal class ProjectedPaper(val hash: String, clip: Matrix4f) {
         return PaperPoint((p.x / p.z).toDouble(), (p.y / p.z).toDouble())
     }
 
+    /** Project a paper coordinate back to a screen pixel. */
     fun screen(point: PaperPoint, width: Int, height: Int): PaperPoint {
         val p = plane.transform(Vector3f(point.x.toFloat(), point.y.toFloat(), 1f))
         return PaperPoint((1.0 + p.x / p.z) * width / 2, (1.0 - p.y / p.z) * height / 2)
@@ -46,6 +49,7 @@ internal class ProjectedPaper(val hash: String, clip: Matrix4f) {
     }
 }
 
+/** Draws held course maps as flat paper and tracks their projection for the inspect screen. */
 object HeldCourseMaps {
     internal val papers = EnumMap<InteractionHand, ProjectedPaper>(InteractionHand::class.java)
     private val corners = listOf(PaperPoint(0.0, 1.0), PaperPoint(1.0, 1.0), PaperPoint(1.0, 0.0), PaperPoint(0.0, 0.0))
@@ -91,6 +95,7 @@ object HeldCourseMaps {
         poses.translate(-64f, -64f, 0f)
     }
 
+    /** Draw the paper quad for the held item, returning false to keep the vanilla map renderer. */
     @JvmStatic
     fun render(stack: ItemStack, main: Boolean, poses: PoseStack, collector: SubmitNodeCollector, light: Int): Boolean {
         val hash = stack.get(CourseMaps.reference) ?: return false
@@ -116,6 +121,7 @@ object HeldCourseMaps {
         return true
     }
 
+    /** Draw the map inventory icon using the sheet's current rotation and zoom. */
     @JvmStatic
     fun icon(graphics: GuiGraphicsExtractor, stack: ItemStack, x: Int, y: Int): Boolean {
         val hash = stack.get(CourseMaps.reference) ?: return false

@@ -1,17 +1,21 @@
 package com.poamc.orienteeringmod.race
 
+/** Formats a finished run for the result receipt and the `/ORT stat` files. */
 internal class RaceResult private constructor(
     private val match: RaceMatch, private val run: PlayerRun, private val course: RaceCourse, val grade: RaceGrade,
 ) {
     companion object {
+        /** Score [run] against its course, or return null when the runner has not finished. */
         fun of(match: RaceMatch, run: PlayerRun): RaceResult? {
             val course = match.course(run.courseName)
             return run.grade(course, match.deathMinutes, match.backPenalty)?.let { RaceResult(match, run, course, it) }
         }
     }
 
+    /** Full receipt written to `<match>_<player>.txt`. */
     fun strip(): String = "${match.name}\n${personalDetails()}"
 
+    /** Status line, penalties, score and every split with its check mark. */
     fun personalDetails(): String = buildString {
         val status = when {
             run.aborted -> {
@@ -54,6 +58,7 @@ internal class RaceResult private constructor(
         }
     }
 
+    /** One tab-separated row of `0_stat.txt`. */
     fun summaryRow(): String {
         val qualification = if (grade.qualified) {
             "T"
@@ -67,6 +72,7 @@ internal class RaceResult private constructor(
         ).joinToString("\t")
     }
 
+    /** One tab-separated split row of `1_statdetail.txt`. */
     fun splitRow(): String = buildString {
         append("${match.name}\t${course.name}\t${run.playerName}\t")
         for ((code, tenths) in grade.splits) {

@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionHand
 import java.util.Locale
 
+/** Key bindings for rotating, zooming and inspecting held maps, plus compass toggles. */
 internal object NavigationKeys {
     private val category = KeyMapping.Category.register(id("navigation"))
     private fun binding(name: String, code: Int) =
@@ -52,6 +53,7 @@ internal object NavigationKeys {
     fun rotate(turns: Int) = HeldCourseMaps.views().forEach { it.rotate(turns) }
 }
 
+/** Transparent in-game screen that unlocks the cursor so held maps can be panned and zoomed. */
 internal class MapInspectionScreen : Screen(Component.translatable("key.orienteeringmod.inspect")) {
     private data class Drag(val hand: InteractionHand, val hash: String, var anchor: PaperPoint)
 
@@ -109,6 +111,7 @@ internal class MapInspectionScreen : Screen(Component.translatable("key.orientee
         return true
     }
 
+    /** Find the held sheet under the cursor, preferring the one nearest its paper center. */
     private fun hit(x: Double, y: Double): Drag? {
         val hit = HeldCourseMaps.papers.entries.filter { (_, paper) ->
             val point = paper.at(x, y, width, height)

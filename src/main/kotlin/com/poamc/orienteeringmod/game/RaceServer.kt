@@ -13,12 +13,14 @@ import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.nio.file.Files
 
+/** Server-side entry point; holds the active [RaceSession] and routes station interactions. */
 object RaceServer {
     private val logger = LoggerFactory.getLogger("orienteeringmod")
     internal var active: RaceSession? = null
         private set
 
     internal fun storage(server: MinecraftServer) = RaceStorage(server.serverDirectory.resolve(".orienteering"))
+    /** The active session, or an error asking the operator to generate or load one first. */
     internal fun session(): RaceSession = active ?: throw IllegalArgumentException("请先生成或载入一场比赛")
 
     fun register() {
@@ -36,11 +38,13 @@ object RaceServer {
         RaceNavigation.register()
     }
 
+    /** Swap in a new session and re-apply roles and navigation for everyone online. */
     internal fun activate(server: MinecraftServer, next: RaceSession) {
         active = next
         refreshPlayers(server)
     }
 
+    /** Re-evaluate game modes, commands and navigation after a mode change. */
     internal fun refreshPlayers(server: MinecraftServer) {
         for (player in server.playerList.players.toList()) {
             if (RaceEnvironment.applyRole(player)) {
@@ -50,6 +54,7 @@ object RaceServer {
         }
     }
 
+    /** Run [action], translating data and file errors into feedback for the player. Returns 1 on success. */
     internal fun guarded(onError: (String) -> Unit, action: () -> Unit): Int {
         try {
             action()
@@ -63,6 +68,7 @@ object RaceServer {
         return 0
     }
 
+    /** Change a player's course and hand out the matching map images. */
     internal fun selectCourse(player: ServerPlayer, course: String, byOrganizer: Boolean): String {
         val race = session()
         val name = player.gameProfile.name
@@ -77,6 +83,7 @@ object RaceServer {
         return message
     }
 
+    /** Right-click handler for a station block; unnumbered checkpoints open the numbering dialog. */
     fun use(kind: Station, player: ServerPlayer, pos: BlockPos) {
         guarded(player::tell) {
             val checkpoint = player.level().getBlockEntity(pos) as? CheckpointEntity
@@ -88,6 +95,7 @@ object RaceServer {
         }
     }
 
+    /** Start, punch, finish, show results or hand out maps, depending on the station. */
     private fun useRaceStation(kind: Station, player: ServerPlayer, checkpoint: CheckpointEntity?): String {
         val race = session()
         val tick = player.raceTick()
@@ -136,11 +144,17 @@ internal fun ServerPlayer.isOperator(): Boolean {
     return server.playerList.isOp(profile) || server.isSingleplayerOwner(profile)
 }
 
+/** Game-tick clock shared by every race, taken from the overworld. */
 internal fun ServerPlayer.raceTick() = level().server.overworld().gameTime
+
+/** The player's position tagged with the current dimension. */
 internal fun ServerPlayer.racePosition() = RacePosition(x, y, z, level().dimension().identifier().toString())
+
+/** The configured race center (the match `spawn`) in the player's dimension wrapper. */
 internal fun ServerPlayer.raceCenter(race: RaceSession) =
     RacePosition.at(race.match.spawn, level().server.overworld().dimension().identifier().toString())
 
+/** Teleport across dimensions to a saved race position and clear accumulated fall distance. */
 internal fun ServerPlayer.moveToRacePosition(pos: RacePosition) {
     val world = level().server.allLevels.firstOrNull { it.dimension().identifier().toString() == pos.dimension }
     requireNotNull(world) { "赛事位置所在维度未加载：${pos.dimension}" }

@@ -3,6 +3,7 @@ package com.poamc.orienteeringmod.cartography
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** Parsed `cartography.json`: scan region, materials and rendering options. */
 @Serializable
 internal data class SketchConfig(
     val regionNW: List<Int>, val regionSE: List<Int>, val maxairgap: Int,
@@ -20,6 +21,7 @@ internal data class SketchConfig(
     }
 }
 
+/** One material rule from the config, e.g. `minecraft:grass_block` with an RGB color. */
 @Serializable
 internal data class MaterialColor(
     val material: String,
@@ -33,6 +35,7 @@ internal data class MaterialColor(
     }
 }
 
+/** Chunk-aligned scan bounds; `west/north` are inclusive chunk coordinates. */
 internal data class SketchRegion(val west: Int, val north: Int, val east: Int, val south: Int) {
     val width = (east - west + 1) * 16
     val depth = (south - north + 1) * 16
@@ -49,6 +52,7 @@ internal data class SketchRegion(val west: Int, val north: Int, val east: Int, v
     }
 }
 
+/** Precomputed colors and flags for one block type. */
 internal data class TerrainMaterial(
     val ground: Int = 0, val canopy: Int = 0, val permeable: Boolean = false,
     val vegetation: Boolean = false, val emphasized: Boolean = false, val shadeGap: Boolean = false
@@ -63,14 +67,23 @@ internal data class TerrainMaterial(
     }
 }
 
+/** Marker for columns where no ground was found. */
 internal const val NO_HEIGHT = Int.MIN_VALUE
 
+/**
+ * Accumulates per-column terrain data for the scan region: ground color seen from below,
+ * canopy color seen from above, and the highest non-vegetation Y.
+ */
 internal class TerrainSurvey(val region: SketchRegion, private val maxGap: Int, private val decrease: Int) {
     private val size = region.cells()
     val ground = IntArray(size)
     val foliage = IntArray(size)
     val heights = IntArray(size) { NO_HEIGHT }
 
+    /**
+     * Sample one column. The top-down pass finds the canopy and the first solid ground,
+     * the bottom-up pass finds the ground color below the deepest air gap.
+     */
     inline fun sample(index: Int, bottom: Int, top: Int, materialAt: (Int) -> TerrainMaterial) {
         var surface: TerrainMaterial? = null
         for (y in top downTo bottom) {

@@ -16,6 +16,10 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/**
+ * Hooks first-person map rendering: resets the projection cache per frame, fits a single-handed
+ * sheet inside the window and draws the course paper instead of the vanilla map.
+ */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public abstract class CourseMapPoseMixin {
     @Inject(method = "submitHandsWithItems", at = @At("HEAD"))
