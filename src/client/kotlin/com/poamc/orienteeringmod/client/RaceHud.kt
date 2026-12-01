@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
@@ -33,6 +34,13 @@ internal object RaceHud {
         TOP_RIGHT(true, false), TOP_LEFT(false, false), BOTTOM_LEFT(false, true), BOTTOM_RIGHT(true, true)
     }
 
+    private const val COMPASS_SIZE = 64
+    private const val COMPASS_MARGIN = 5
+    private const val LABEL_RADIUS = 20
+    private const val HOTBAR_HALF_WIDTH_WITH_OFFHAND = 120
+    private const val HOTBAR_HEIGHT = 23
+    private val compassDial = id("hud/compass_dial")
+    private val compassRose = id("hud/compass_rose")
     private val settings = FabricLoader.getInstance().configDir.resolve("orienteering-client.cfg")
     private val logger = LoggerFactory.getLogger("orienteeringmod.hud")
     private var corner = Corner.BOTTOM_RIGHT
@@ -156,31 +164,40 @@ internal object RaceHud {
         Component.translatable("orienteeringmod.target.checkpoint", code)
     }
 
-    /** Pointer needle rotating with the camera, with the N label around it. */
+    /** Rotate the needle and tick marks with the view while keeping the cardinal letters upright. */
     private fun compass(graphics: GuiGraphicsExtractor, client: Minecraft) {
+        val radius = COMPASS_SIZE / 2
+        val inset = radius + COMPASS_MARGIN
+        val width = graphics.guiWidth()
         val x = if (corner.right) {
-            graphics.guiWidth() - 21
+            width - inset
         } else {
-            21
+            inset
         }
-        val y = if (corner.bottom) {
-            graphics.guiHeight() - 21
+        val y = if (!corner.bottom) {
+            inset
+        } else if (width / 2 - HOTBAR_HALF_WIDTH_WITH_OFFHAND < COMPASS_MARGIN + COMPASS_SIZE) {
+            graphics.guiHeight() - HOTBAR_HEIGHT - inset
         } else {
-            21
+            graphics.guiHeight() - inset
         }
+
         val angle = Math.toRadians(180.0 - client.gameRenderer.mainCamera().yRot())
         val pose = graphics.pose()
-        pose.pushMatrix().translate(x.toFloat(), y.toFloat()).rotate(angle.toFloat())
-        graphics.fill(-1, -10, 2, 0, 0xffed4840.toInt())
-        graphics.fill(-1, 0, 2, 10, 0xffebe2d3.toInt())
-        graphics.fill(-2, -2, 3, 3, 0xff523b30.toInt())
+        pose.pushMatrix().translate(x.toFloat(), y.toFloat())
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, compassDial, -radius, -radius, COMPASS_SIZE, COMPASS_SIZE)
+        pose.rotate(angle.toFloat())
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, compassRose, -radius, -radius, COMPASS_SIZE, COMPASS_SIZE)
         pose.popMatrix()
-        graphics.centeredText(
-            client.font,
-            "N",
-            x + (sin(angle) * 14).roundToInt(),
-            y - (cos(angle) * 14).roundToInt() - 4,
-            -1
-        )
+
+        val northX = (sin(angle) * LABEL_RADIUS).roundToInt()
+        val northY = (-cos(angle) * LABEL_RADIUS).roundToInt()
+        val font = client.font
+        val labelY = y - font.lineHeight / 2
+        val ivory = 0xfff5edd8.toInt()
+        graphics.centeredText(font, "N", x + northX, labelY + northY, 0xffff9880.toInt())
+        graphics.centeredText(font, "E", x - northY, labelY + northX, ivory)
+        graphics.centeredText(font, "S", x - northX, labelY - northY, ivory)
+        graphics.centeredText(font, "W", x + northY, labelY - northX, ivory)
     }
 }

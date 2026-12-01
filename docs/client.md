@@ -149,13 +149,13 @@ HUD 元素挂在准星之后（`HudElementRegistry.attachElementAfter(CROSSHAIR,
 | 准星目标名称 | 指向起点/终点/检查点且未打开界面 | 屏幕中央下方 10 px |
 | 检查点名称 | 指向已编号的检查点 | `检查点 <点号>` |
 | 比赛用时 | `SCORE_CLOCK`（积分赛） | 顶部 5 px；读图界面打开时下移到 27 px 避开提示 |
-| 指北针 | `COMPASS` 且用户未隐藏 | 四个角之一，距边 21 px |
+| 指北针 | `COMPASS` 且用户未隐藏 | 四角可选，圆盘直径 64 个界面像素，边距 5 个界面像素。窄屏下的底角会避开快捷栏和副手槽 |
 
 积分赛时钟是 `state.elapsedTicks + (当前 gameTime - syncTick)`，所以两次网络包之间也能平滑走秒。
 
 ### 指北针
 
-- 由相机 `yRot` 计算角度，红色指针指北、米色指南，旁边标 `N`。
+- 圆盘正上方的三角标记表示面朝的方向。转动视角时，刻度和红白指针一起旋转，红端指向 `N`，白端指向 `S`。四个方位字母 `N`、`E`、`S`、`W` 始终正立。
 - 位置偏好保存在客户端 `config/orienteering-client.cfg`：
 
 ```properties
@@ -164,6 +164,8 @@ compassVisible=true
 ```
 
 - U/I 键修改后通过 `writeAtomically` 立即写盘；文件损坏或缺失时使用右下角、显示。
+
+![经典短程赛实机截图，左手持路线图，右下角的圆盘标出四个方位](images/compass-hud.webp)
 
 ## 轨迹：`RaceTrack`
 
