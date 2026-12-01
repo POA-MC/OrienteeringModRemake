@@ -1,0 +1,96 @@
+name: Auto Assign Reviewer
+
+on:
+  pull_request_target:
+    types: [opened, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  assign-reviewer:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assign reviewer
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const REVIEWERS = ['crlcrl1', 'scottsgevor'];
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+
+            // Fetch latest PR state to avoid acting on stale payload data
+            const { data: latestPr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number: pr.number,
+            });
+
+            if (latestPr.draft) {
+              core.info(`PR #${pr.number} is a draft; skipping reviewer assignment.`);
+              return;
+            }
+
+            const existingReviewers = latestPr.requested_reviewers ?? [];
+            const existingTeams = latestPr.requested_teams ?? [];
+            if (existingReviewers.length > 0 || existingTeams.length > 0) {
+              core.info(`PR #${pr.number} already has requested reviewers; skipping.`);
+              return;
+            }
+
+            const { data: reviews } = await github.rest.pulls.listReviews({
+              owner,
+              repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+            const authorLower = latestPr.user.login.toLowerCase();
+            const reviewerSet = new Set(REVIEWERS.map((r) => r.toLowerCase()));
+            const alreadyReviewed = reviews.some((review) => {
+              const login = review.user?.login?.toLowerCase();
+              return login && login !== authorLower && reviewerSet.has(login);
+            });
+            if (alreadyReviewed) {
+              core.info(`PR #${pr.number} has already been reviewed by a target reviewer; skipping.`);
+              return;
+            }
+
+            const candidates = REVIEWERS.filter(
+              (reviewer) => reviewer.toLowerCase() !== authorLower
+            );
+
+            let selected;
+            if (candidates.length === 1) {
+              selected = candidates[0];
+            } else {
+              // Balance load across open PRs; break ties deterministically by PR number
+              const openPrs = await github.paginate(github.rest.pulls.list, {
+                owner,
+                repo,
+                state: 'open',
+                per_page: 100,
+              });
+              const load = new Map(candidates.map((c) => [c.toLowerCase(), 0]));
+              for (const openPr of openPrs) {
+                if (openPr.number === pr.number) continue;
+                for (const req of openPr.requested_reviewers ?? []) {
+                  const key = req.login.toLowerCase();
+                  if (load.has(key)) {
+                    load.set(key, load.get(key) + 1);
+                  }
+                }
+              }
+
+              const minLoad = Math.min(...load.values());
+              const tied = candidates.filter((c) => load.get(c.toLowerCase()) === minLoad);
+              selected = tied[pr.number % tied.length];
+            }
+
+            await github.rest.pulls.requestReviewers({
+              owner,
+              repo,
+              pull_number: pr.number,
+              reviewers: [selected],
+            });
+            core.info(`Assigned @${selected} as reviewer for PR #${pr.number}.`);
