@@ -8,6 +8,7 @@ import com.poamc.orienteeringmod.game.Stations
 import com.poamc.orienteeringmod.game.RaceTools
 import com.poamc.orienteeringmod.cartography.TerrainSketch
 
+/** Common entry point: registers blocks, items, payloads, commands and the active session. */
 object OrienteeringMod : ModInitializer {
     const val MOD_ID: String = "orienteeringmod"
 

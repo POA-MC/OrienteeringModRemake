@@ -7,6 +7,7 @@ import net.minecraft.tags.TagKey
 import net.minecraft.world.level.block.Block
 import java.util.IdentityHashMap
 
+/** Maps each block to its [TerrainMaterial], resolving material names, tags and legacy aliases. */
 internal class BlockPalette(private val blocks: Registry<Block>, config: SketchConfig) {
     private val materials = IdentityHashMap<Block, TerrainMaterial>()
 

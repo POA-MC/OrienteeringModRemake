@@ -31,6 +31,7 @@ data class PaperPoint(val x: Double, val y: Double) {
     }
 }
 
+/** A square paper view: pan, zoom and rotation shared by both hands and the inspect screen. */
 class PaperView(width: Int, height: Int) {
     private val side = maxOf(width, height)
 
@@ -48,14 +49,17 @@ class PaperView(width: Int, height: Int) {
         turns = Math.floorMod(turns + steps, 4)
     }
 
+    /** Map a paper coordinate to texture coordinates for the current zoom and rotation. */
     fun textureAt(paper: PaperPoint) = center + (paper - PaperPoint.CENTER).rotated(-turns) / zoom
 
+    /** Zoom around [paper], keeping the pointed-at texture position under the cursor. */
     fun scroll(paper: PaperPoint, steps: Double) {
         val anchor = textureAt(paper)
         zoom = (zoom * 1.25.pow(steps)).coerceIn(1.0, 32.0)
         moveCenter(center + (anchor - textureAt(paper)))
     }
 
+    /** Drag the paper by the difference between two paper coordinates. */
     fun drag(from: PaperPoint, to: PaperPoint) {
         moveCenter(center + (from - to).rotated(-turns) / zoom)
     }

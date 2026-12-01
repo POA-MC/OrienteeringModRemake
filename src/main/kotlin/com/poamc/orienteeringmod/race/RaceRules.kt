@@ -4,6 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.util.Locale
 
+/** Match formats: solo runners, relay legs, or a team sharing one course. */
 @Serializable
 enum class MatchType(val displayName: String) {
     @SerialName("single")
@@ -16,6 +17,7 @@ enum class MatchType(val displayName: String) {
     TEAM("团队赛"),
 }
 
+/** How a course is scored. Ordered courses need every control in sequence. */
 @Serializable
 enum class CourseType(val column: String, val ordered: Boolean) {
     @SerialName("classic")
@@ -31,6 +33,7 @@ enum class CourseType(val column: String, val ordered: Boolean) {
     TEAM("Team", ordered = true),
 }
 
+/** Access level for the current round; organizers cycle through the three. */
 @Serializable
 enum class WorldMode {
     @SerialName("training")
@@ -42,9 +45,11 @@ enum class WorldMode {
     @SerialName("admin")
     ADMIN;
 
+    /** Advance to the next mode in training → match → admin order. */
     fun next(): WorldMode = entries[(ordinal + 1) % entries.size]
 }
 
+/** What happens when a runner dies mid-race: time penalty or disqualification. */
 @Serializable
 enum class DeathPolicy {
     @SerialName("penalty")
@@ -54,6 +59,7 @@ enum class DeathPolicy {
     ABORT
 }
 
+/** One course from `matchseed.json`: control order, time limit and scoring options. */
 @Serializable
 data class RaceCourse(
     val name: String,
@@ -85,6 +91,7 @@ data class RaceCourse(
         }
     }
 
+    /** Points for the control at [index], derived from its code or from `scorelist`. */
     internal fun pointsAt(index: Int): Int = if (defaultScores) {
         checkpoints[index] / 10
     } else {
@@ -92,6 +99,7 @@ data class RaceCourse(
     }
 }
 
+/** Parsed `matchseed.json`: format, courses, spawn, admins and race-wide rules. */
 @Serializable
 data class RaceMatch(
     val version: Int,
@@ -128,6 +136,7 @@ data class RaceMatch(
     fun course(name: String): RaceCourse = courses.firstOrNull { it.name == name }
         ?: throw IllegalArgumentException("找不到路线 $name")
 
+    /** Death penalty in minutes, or zero when deaths disqualify instead. */
     val deathMinutes: Int
         get() = if (deathPolicy == DeathPolicy.PENALTY) {
             deathPenalty
@@ -136,28 +145,39 @@ data class RaceMatch(
         }
 }
 
+/** A point in the world plus the dimension needed to teleport back to it. */
 @Serializable
 data class RacePosition(val x: Double, val y: Double, val z: Double, val dimension: String = "minecraft:overworld") {
     companion object {
+        /** Build a position from block coordinates, optionally offset toward the block center. */
         fun at(coords: List<Int>, dimension: String, offset: Double = 0.0) =
             RacePosition(coords[0] + offset, coords[1] + offset, coords[2] + offset, dimension)
     }
 
+    /** Tab-separated `x y z` columns used by the statistics files. */
     fun columns(): String = String.format(Locale.ROOT, "%.1f\t%.1f\t%.1f", x, y, z)
+
+    /** Comma-separated `x, y, z` coordinates for chat messages. */
+    fun coordinates(): String = String.format(Locale.ROOT, "%.1f, %.1f, %.1f", x, y, z)
 }
 
+/** One control punch: code, match tick and where the runner stood. */
 @Serializable
 data class Punch(val code: Int, val tick: Long, val position: RacePosition? = null)
 
+/** A `/ORT back` teleport: where the runner was and where they were sent. */
 @Serializable
 data class BackRecord(val tick: Long, val label: String, val destination: RacePosition, val from: RacePosition)
 
+/** Reasons a runner may receive a death penalty while on course. */
 @Serializable
 enum class PenaltyCause { DEATH, STUCK }
 
+/** A death or `/ORT stuck` event kept for the detailed results. */
 @Serializable
 data class DeathRecord(val tick: Long, val position: RacePosition, val cause: PenaltyCause)
 
+/** One runner's attempt on one course, from start punch to finish, plus penalties. */
 @Serializable
 data class PlayerRun(
     val playerName: String,
@@ -173,19 +193,23 @@ data class PlayerRun(
     val deathRecords: List<DeathRecord> = emptyList(),
     val attemptId: String? = null,
 ) {
+    /** Add a death and record where it happened. */
     fun recordDeath(tick: Long, position: RacePosition, cause: PenaltyCause): PlayerRun =
         copy(deaths = deaths + 1, deathRecords = deathRecords + DeathRecord(tick, position, cause))
 
+    /** Append a control punch; rejected once the run has finished. */
     fun punch(code: Int, tick: Long, position: RacePosition? = null): PlayerRun {
         require(finishTick == null && code in 0..999)
         return copy(punches = punches + Punch(code, tick, position))
     }
 
+    /** Mark the run as finished at [tick]. */
     fun finish(tick: Long): PlayerRun {
         require(finishTick == null)
         return copy(finishTick = tick)
     }
 
+    /** Build the `/ORT back` record, targeting the last punch, the start or the race center. */
     fun back(tick: Long, from: RacePosition, match: RaceMatch): BackRecord {
         val last = punches.lastOrNull()
         if (last?.position != null) {
@@ -205,6 +229,10 @@ data class PlayerRun(
         }
     }
 
+    /**
+     * Score the recorded punches against [course]: validate the order, compute ninth-of-a-second splits,
+     * add death/back penalties and decide qualification (and points for score courses).
+     */
     fun grade(course: RaceCourse, deathMinutes: Int = 0, backMinutes: Int = 0): RaceGrade? {
         val end = finishTick ?: return null
         val splits = mutableListOf<Split>()
@@ -260,7 +288,10 @@ data class PlayerRun(
     }
 }
 
+/** One leg of a result; `code` is null for the closing leg from the last punch to the finish. */
 data class Split(val code: Int?, val tenths: Long, val correct: Boolean)
+
+/** Fully scored run: splits, raw and penalized time, qualification and optional score. */
 data class RaceGrade(
     val splits: List<Split>,
     val rawTenths: Long,
@@ -269,5 +300,6 @@ data class RaceGrade(
     val score: Long?
 )
 
+/** Format tenths of a second as `HH:MM:SS.t`. */
 fun formatRaceTime(tenths: Long): String =
     String.format(Locale.ROOT, "%02d:%02d:%02d.%d", tenths / 36000, tenths / 600 % 60, tenths / 10 % 60, tenths % 10)

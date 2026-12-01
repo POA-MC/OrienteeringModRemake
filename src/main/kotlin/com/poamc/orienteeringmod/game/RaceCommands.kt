@@ -20,7 +20,9 @@ import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import java.nio.file.Files
 
+/** The `/ORT` command tree: match lifecycle, course selection, movement and cartography. */
 internal object RaceCommands {
+    /** Console, operators and players the session treats as organizers may run match commands. */
     private fun organizer(source: CommandSourceStack): Boolean {
         val origin = (source as CommandSourceAccessor).orienteeringCommandSource
         if (origin === source.server) {
@@ -34,6 +36,7 @@ internal object RaceCommands {
         return RaceServer.active?.organizer(player.gameProfile.name, operator) ?: operator
     }
 
+    /** Wrap a command body so errors become chat feedback instead of a stack trace. */
     private fun withFeedback(action: (CommandContext<CommandSourceStack>) -> String) =
         Command<CommandSourceStack> { ctx ->
             val source = ctx.source
@@ -99,6 +102,7 @@ internal object RaceCommands {
         root.then(Commands.literal("stat").executes(statistics))
     }
 
+    /** `generate` or `loadMatch`, reusing the singleplayer world name as the default match. */
     private fun matchCommand(
         name: String,
         filename: String,
@@ -118,14 +122,17 @@ internal object RaceCommands {
             .then(namedMatch)
     }
 
+    /** `openMatch`, `closeMatch`, `changeMode` and `clearPlayers`. */
     private fun managementCommand(name: String, action: (CommandSourceStack, RaceSession) -> String) =
         Commands.literal(name).requires(::organizer)
             .executes(withFeedback { ctx -> action(ctx.source, RaceServer.session()) })
 
+    /** Commands only players may run, always against the active session. */
     private fun playerCommand(name: String, action: (ServerPlayer, RaceSession) -> String) =
         Commands.literal(name).requires { it.isPlayer }
             .executes(withFeedback { ctx -> action(ctx.source.playerOrException, RaceServer.session()) })
 
+    /** `setCourse` for organizers and `changeCourse` for runners, plus `getCourse`. */
     private fun addCourseCommands(root: LiteralArgumentBuilder<CommandSourceStack>) {
         val player = Commands.argument("player", StringArgumentType.word()).suggests { ctx, builder ->
             SharedSuggestionProvider.suggest(ctx.source.onlinePlayerNames, builder)
@@ -151,6 +158,7 @@ internal object RaceCommands {
         Commands.argument("course", StringArgumentType.greedyString()).suggests(courseNames)
             .executes(withFeedback { ctx -> action(ctx, StringArgumentType.getString(ctx, "course")) })
 
+    /** `home`, `back` and `stuck` teleport helpers. */
     private fun addMovementCommands(root: LiteralArgumentBuilder<CommandSourceStack>) {
         root.then(playerCommand("home") { player, race ->
             require(!race.isRunning(player.uuid)) { "比赛中不能使用 home" }
@@ -173,6 +181,7 @@ internal object RaceCommands {
         })
     }
 
+    /** `setPoint <pos> <code>` used by the checkpoint dialog. */
     private fun checkpointCommand(): LiteralArgumentBuilder<CommandSourceStack> {
         val number = Commands.argument("code", IntegerArgumentType.integer(0, 999)).executes(withFeedback { ctx ->
             val pos = BlockPosArgument.getBlockPos(ctx, "pos")

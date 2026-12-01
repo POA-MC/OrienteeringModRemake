@@ -11,13 +11,15 @@ import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.server.level.ServerPlayer
-import java.util.UUID
+import java.util.*
 
+/** Snapshot the client needs to draw the clock, compass and track: match, round, attempt and flags. */
 data class NavigationState(
     val match: String, val round: UUID, val attempt: UUID, val flags: Int, val elapsedTicks: Long,
 ) : CustomPacketPayload {
     override fun type() = TYPE
 
+    /** Test a flag such as [RUNNING], [COMPASS], [SCORE_CLOCK] or [EXPORT]. */
     fun has(flag: Int): Boolean = flags and flag != 0
 
     companion object {
@@ -38,6 +40,7 @@ data class NavigationState(
     }
 }
 
+/** Pushes [NavigationState] to clients on join, once per second while running, and after events. */
 internal object RaceNavigation {
     fun register() {
         PayloadTypeRegistry.clientboundPlay().register(NavigationState.TYPE, NavigationState.CODEC)
@@ -50,12 +53,14 @@ internal object RaceNavigation {
         }
     }
 
+    /** Send the current state, optionally requesting a track export after finishing. */
     fun send(player: ServerPlayer, export: Boolean = false) {
         if (ServerPlayNetworking.canSend(player, NavigationState.TYPE)) {
             ServerPlayNetworking.send(player, state(player, export))
         }
     }
 
+    /** Build the payload for one player, including penalty-adjusted elapsed ticks. */
     private fun state(player: ServerPlayer, export: Boolean): NavigationState {
         val race = RaceServer.active ?: return NavigationState.EMPTY
         val run = race.run(player.uuid) ?: return NavigationState.EMPTY

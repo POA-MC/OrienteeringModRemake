@@ -12,6 +12,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus
 import net.minecraft.world.level.chunk.storage.SerializableChunkData
 import java.util.concurrent.CompletableFuture
 
+/** Reads chunk data for the survey, using loaded chunks first and region files otherwise. */
 internal class SketchChunks(private val level: ServerLevel, private val palette: BlockPalette) {
     private val height = LevelHeightAccessor.create(level.minY, level.height)
     private val containers = level.palettedContainerFactory()
@@ -20,6 +21,7 @@ internal class SketchChunks(private val level: ServerLevel, private val palette:
         ChunkMap.getChunkDataFixContextTag(level.dimension(), level.chunkSource.generator.typeNameForDataFixer)
     private val version = SharedConstants.getCurrentVersion().dataVersion().version()
 
+    /** Load the chunk's block sections, without loading or generating the chunk itself. */
     fun read(pos: ChunkPos): CompletableFuture<Columns> {
         val loaded = level.chunkSource.getChunkNow(pos.x, pos.z)
         if (loaded != null) {
@@ -48,6 +50,7 @@ internal class SketchChunks(private val level: ServerLevel, private val palette:
         return Columns(sections)
     }
 
+    /** A decoded chunk, trimmed to the range of sections that contain blocks. */
     inner class Columns(private val sections: Array<out LevelChunkSection?>) {
         private val first = sections.indexOfFirst { it != null && !it.hasOnlyAir() }
         private val last = sections.indexOfLast { it != null && !it.hasOnlyAir() }

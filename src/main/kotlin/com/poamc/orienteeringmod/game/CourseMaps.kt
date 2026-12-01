@@ -33,6 +33,7 @@ import java.util.*
 import kotlin.io.path.extension
 import kotlin.io.path.nameWithoutExtension
 
+/** Client asks for a map texture by its SHA-256 digest; the server only answers for maps in the inventory. */
 data class MapRequest(val digest: String) : CustomPacketPayload {
     override fun type(): CustomPacketPayload.Type<MapRequest> = TYPE
 
@@ -42,6 +43,7 @@ data class MapRequest(val digest: String) : CustomPacketPayload {
     }
 }
 
+/** Server answer carrying the raw PNG for a requested digest. */
 class MapImage(val digest: String, val bytes: ByteArray) : CustomPacketPayload {
     override fun type(): CustomPacketPayload.Type<MapImage> = TYPE
 
@@ -54,6 +56,10 @@ class MapImage(val digest: String, val bytes: ByteArray) : CustomPacketPayload {
     }
 }
 
+/**
+ * Course map item registry and texture server. Images in `<match>/maps/` are converted to PNG,
+ * cached by digest under `.map-images/` and streamed to clients that hold the matching item.
+ */
 object CourseMaps {
     const val MAX_BYTES: Int = 64 * 1024 * 1024
     private const val MAX_SIDE = 4096
@@ -68,6 +74,7 @@ object CourseMaps {
     private val item =
         Registry.register(BuiltInRegistries.ITEM, itemKey, Item(Item.Properties().setId(itemKey).stacksTo(1)))
 
+    /** Register the payload channels and answer map requests for items the player actually holds. */
     fun register() {
         PayloadTypeRegistry.serverboundPlay().register(MapRequest.TYPE, MapRequest.CODEC)
         PayloadTypeRegistry.clientboundPlay().registerLarge(MapImage.TYPE, MapImage.CODEC, MAX_BYTES + 128)
@@ -107,6 +114,7 @@ object CourseMaps {
         return bytes
     }
 
+    /** Check the PNG signature, size limits and dimensions without decoding the pixels. */
     fun validatePng(bytes: ByteArray) {
         require(bytes.size in 33..MAX_BYTES) { "无效的 PNG 文件大小" }
         val header = ByteBuffer.wrap(bytes)
@@ -116,6 +124,10 @@ object CourseMaps {
 
     fun digest(bytes: ByteArray): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
+    /**
+     * Replace the player's existing course maps with every image whose file name starts with
+     * [course] (case-insensitive). An exact name match is handed out first.
+     */
     fun give(race: RaceSession, player: ServerPlayer, course: String): String {
         clear(player)
         val directory = race.directory.resolve("maps")
@@ -146,6 +158,7 @@ object CourseMaps {
 
     private val imageExtensions = setOf("png", "jpg", "jpeg")
 
+    /** Build the map item, converting JPEG to PNG and caching the bytes by digest. */
     private fun mapItem(file: Path, root: Path): ItemStack {
         val bytes = if (file.extension.equals("png", ignoreCase = true)) {
             readImage(file)

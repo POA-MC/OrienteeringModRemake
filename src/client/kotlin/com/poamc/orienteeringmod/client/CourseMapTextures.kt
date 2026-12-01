@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack
 import org.slf4j.LoggerFactory
 import java.io.IOException
 
+/** Downloads map textures, keeps an LRU cache and pads non-square images onto a paper square. */
 object CourseMapTextures {
     private val textures = LinkedHashMap<String, Identifier>(8, 0.75f, true)
     private val thumbnails = LinkedHashMap<String, Identifier>(64, 0.75f, true)
@@ -50,6 +51,7 @@ object CourseMapTextures {
         }
     }
 
+    /** Verify a downloaded image, build its textures and remember the paper view. */
     private fun receiveImage(client: Minecraft, image: MapImage) {
         if (!requested.containsKey(image.digest)) {
             return
@@ -82,6 +84,7 @@ object CourseMapTextures {
         registerTexture(client, thumbnails, hash, "map_icons", preview, 64)
     }
 
+    /** Register a texture and evict the least recently used one that is not held in hand. */
     private fun registerTexture(
         client: Minecraft, cache: LinkedHashMap<String, Identifier>, hash: String,
         folder: String, pixels: NativeImage, limit: Int
@@ -149,6 +152,7 @@ object CourseMapTextures {
     internal fun texture(hash: String): Identifier? = textures[hash] ?: thumbnails[hash]
     internal fun view(hash: String): PaperView? = views[hash]
 
+    /** Feed the vanilla first-person map renderer with our texture instead of a filled map. */
     @JvmStatic
     fun extract(stack: ItemStack, state: MapRenderState): Boolean {
         val hash = stack.get(CourseMaps.reference) ?: return false

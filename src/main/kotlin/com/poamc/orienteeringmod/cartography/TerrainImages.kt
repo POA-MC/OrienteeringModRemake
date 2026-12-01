@@ -6,10 +6,12 @@ import java.awt.geom.Line2D
 import java.awt.geom.Point2D
 import java.awt.image.BufferedImage
 
+/** Draws 5-block contour lines and the colored elevation legend onto the survey images. */
 internal object TerrainImages {
     const val CONTOUR = 0xff965f32.toInt()
     const val NO_DATA = 0xffd9d9d9.toInt()
 
+    /** Overlay contour lines every 5 blocks of height. */
     fun contours(image: BufferedImage, survey: TerrainSurvey) {
         val graphics = image.createGraphics()
         try {
@@ -61,6 +63,7 @@ internal object TerrainImages {
         }
     }
 
+    /** Build the elevation map plus its color legend. */
     fun elevation(survey: TerrainSurvey): BufferedImage {
         val region = survey.region
         val low = survey.heights.asSequence().filter { it != NO_HEIGHT }.minOrNull() ?: 0

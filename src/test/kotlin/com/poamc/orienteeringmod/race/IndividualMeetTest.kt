@@ -134,7 +134,10 @@ class IndividualMeetTest {
         assertEquals(1, race.exportStatistics())
         val row = Files.readString(race.directory.resolve("0_stat.txt")).trim().split('\t')
         assertEquals(listOf("00:00:05.0", "2", "2", "00:06:05.0", "T"), row.drop(4))
-        assertTrue(race.gradeStrip(alice).contains(backRows[1]))
+        val strip = race.gradeStrip(alice)
+        assertFalse('\t' in strip)
+        assertTrue("#2 · 00:00:03.0 · 回到 CP 32 (11.3, 65.0, 0.5) · 原位 (3.3, -43.0, 18.8)" in strip)
+        assertTrue(Files.readString(store.root.resolve("individual-demo_Alice.txt")).contains(backRows[1]))
     }
 
     @Test

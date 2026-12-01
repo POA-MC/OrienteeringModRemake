@@ -8,6 +8,7 @@ import java.nio.file.Path
 import java.util.concurrent.CancellationException
 import javax.imageio.ImageIO
 
+/** Writes the four output files into a staging directory and swaps them in on publish. */
 internal class SketchExport private constructor(private val directory: Path, private val staging: Path) :
     AutoCloseable {
     companion object {
@@ -25,6 +26,7 @@ internal class SketchExport private constructor(private val directory: Path, pri
         }
     }
 
+    /** Render all images and the height CSV into the staging directory. */
     private fun write(survey: TerrainSurvey, cancelled: () -> Boolean) {
         val region = survey.region
         val image = BufferedImage(region.width, region.depth, BufferedImage.TYPE_INT_ARGB)
@@ -76,6 +78,7 @@ internal class SketchExport private constructor(private val directory: Path, pri
         }
     }
 
+    /** Replace the previous export, rolling back if a move fails partway. */
     fun publish() {
         val existing = names.filter { Files.exists(directory.resolve(it), NOFOLLOW_LINKS) }
         val regular = existing.all { Files.isRegularFile(directory.resolve(it), NOFOLLOW_LINKS) }

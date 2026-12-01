@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 
+/** The race shovel (clears blocks on course with a cooldown) and the sunrise clock item. */
 object RaceTools {
     private const val COOLDOWN = 2400
     private val readyAt = AttachmentRegistry.create(id("shovel_ready_at")) { it.persistent(Codec.LONG).copyOnDeath() }
@@ -56,6 +57,7 @@ object RaceTools {
         }
     }
 
+    /** The block the shovel may clear: not air and not a race station. */
     private fun target(player: Player, hand: InteractionHand, pos: BlockPos): BlockState? {
         if (player.isSpectator || !player.getItemInHand(hand).`is`(shovel)) {
             return null
@@ -63,6 +65,7 @@ object RaceTools {
         return player.level().getBlockState(pos).takeUnless { it.isAir || Stations.kind(it) != null }
     }
 
+    /** Consume the shovel: remove one block without drops while a runner is on course. */
     private fun useShovel(player: Player, level: Level, hand: InteractionHand, hit: BlockHitResult): InteractionResult {
         if (player !is ServerPlayer || level !is ServerLevel) {
             return InteractionResult.PASS
@@ -109,6 +112,7 @@ object RaceTools {
     }
 }
 
+/** Right-click to move the overworld clock to sunrise without changing the race clock. */
 private class SunriseClock(properties: Properties) : Item(properties) {
     override fun use(level: Level, player: Player, hand: InteractionHand): InteractionResult {
         if (level is ServerLevel) {

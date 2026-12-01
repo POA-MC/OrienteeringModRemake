@@ -33,14 +33,17 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.shapes.CollisionContext
 import net.minecraft.world.phys.shapes.VoxelShape
 
+/** The five functional blocks a course needs. */
 enum class Station(val path: String) {
     START("start"), CHECKPOINT("checkpoint"), FINISH("finish"), RESULTS("main_station"), MAPS("map_dispenser")
 }
 
+/** Registers the station blocks, their items and the checkpoint block entity. */
 object Stations {
     lateinit var checkpointType: BlockEntityType<CheckpointEntity>
         private set
 
+    /** The station role of [state], or null for ordinary blocks. */
     fun kind(state: BlockState): Station? = (state.block as? StationBlock)?.kind
 
     fun register() {
@@ -68,6 +71,7 @@ object Stations {
     }
 }
 
+/** Station block; right-clicking it forwards to [RaceServer.use]. */
 private open class StationBlock(properties: Properties, val kind: Station) : Block(properties) {
     override fun useWithoutItem(
         state: BlockState,
@@ -94,6 +98,7 @@ private open class StationBlock(properties: Properties, val kind: Station) : Blo
     }
 }
 
+/** Checkpoint block that stores its control number and opens the editor when placed. */
 private class CheckpointBlock(properties: Properties) : StationBlock(properties, Station.CHECKPOINT),
     EntityBlock {
     override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = CheckpointEntity(pos, state)
@@ -106,10 +111,12 @@ private class CheckpointBlock(properties: Properties) : StationBlock(properties,
     }
 }
 
+/** Block entity holding a checkpoint code; `-1` means it still needs numbering. */
 class CheckpointEntity(pos: BlockPos, state: BlockState) : BlockEntity(Stations.checkpointType, pos, state) {
     var code: Int = -1
         private set
 
+    /** Assign the control number once and sync it to clients. */
     fun assign(value: Int) {
         require(code < 0) { "这个检查点已经编号为 $code" }
         require(value in 0..999) { "检查点编号必须在 0–999 之间" }

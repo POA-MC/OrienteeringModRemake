@@ -17,6 +17,7 @@ import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
 
+/** Runs `/ORT sketch` as an incremental job driven by server ticks. */
 internal object TerrainSketch {
     private val logger = LoggerFactory.getLogger("orienteeringmod.cartography")
     private var job: SurveyJob? = null
@@ -26,6 +27,7 @@ internal object TerrainSketch {
         ServerLifecycleEvents.SERVER_STOPPING.register { stop() }
     }
 
+    /** Validate the world state, read `cartography.json` and queue a survey job. */
     fun start(player: ServerPlayer): String {
         val level = player.level()
         val server = level.server
@@ -66,6 +68,7 @@ internal object TerrainSketch {
     }
 }
 
+/** Tracks scan progress across ticks, sampling a limited number of columns per tick. */
 private class SurveyJob(
     val owner: UUID, private val survey: TerrainSurvey, private val chunks: SketchChunks, private val directory: Path
 ) {
@@ -78,6 +81,7 @@ private class SurveyJob(
     @Volatile
     private var cancelled = false
 
+    /** Advance by roughly 3 ms of sampling; returns true once the export has been published. */
     fun advance(): Boolean {
         val export = writing
         if (export != null) {

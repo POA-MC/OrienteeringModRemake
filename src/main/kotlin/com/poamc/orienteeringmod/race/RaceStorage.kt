@@ -12,8 +12,10 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.util.*
 import kotlin.io.path.nameWithoutExtension
 
+/** Shared JSON settings: tolerate unknown keys so older saves keep loading. */
 internal val raceJson = Json { ignoreUnknownKeys = true }
 
+/** Reject names that are empty, control characters or path separators before using them as files. */
 fun requireFileName(name: String): String {
     require(
         name.isNotBlank() && name !in setOf(
@@ -25,6 +27,7 @@ fun requireFileName(name: String): String {
     return name
 }
 
+/** Write through a temp file and rename, falling back to a plain replace without atomic moves. */
 fun writeAtomically(path: Path, bytes: ByteArray) {
     Files.createDirectories(path.parent)
     val temp = Files.createTempFile(path.parent, ".ort-", ".tmp")
@@ -56,7 +59,9 @@ internal data class PlayerEntry(val assignedCourse: String? = null, val run: Pla
 internal inline fun <reified T> writeJson(path: Path, value: T) =
     writeAtomically(path, raceJson.encodeToString(value).toByteArray())
 
+/** Reads and writes race directories under `.orienteering`, one `rounds/<id>/` per generation. */
 class RaceStorage(val root: Path) {
+    /** Build a new round from `matchseed.json` and, when enabled, `roster.json`. */
     fun generate(name: String): RaceSession {
         val directory = root.resolve(requireFileName(name))
         val match = raceJson.decodeFromString<RaceMatch>(Files.readString(directory.resolve("matchseed.json")))
@@ -68,6 +73,7 @@ class RaceStorage(val root: Path) {
         return newRound(directory, match, groups, RoundSettings(match.mode, !match.manualOpening), emptyMap())
     }
 
+    /** Materialize a new round directory and point `current-round` at it. */
     internal fun newRound(
         directory: Path, match: RaceMatch, groups: List<RosterGroup>,
         settings: RoundSettings, players: Map<UUID, PlayerEntry>,
@@ -86,6 +92,7 @@ class RaceStorage(val root: Path) {
         return session
     }
 
+    /** Reload the round referenced by `current-round`, migrating older save formats. */
     fun load(name: String): RaceSession {
         val directory = root.resolve(requireFileName(name))
         val id = UUID.fromString(Files.readString(directory.resolve("current-round")).trim())
