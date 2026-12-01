@@ -67,9 +67,11 @@ class GroupMeetTest {
         race.stuck(bob, 20100, position)
         race.finish(bob, 20000 + 8 * 1200L)
         assertEquals(listOf("Pine\t2\t00:18:00.0"), rows(race))
-        assertTrue("已结束 2/2" in race.gradeStrip(bob))
+        val bobStrip = race.gradeStrip(bob)
+        assertTrue("已结束 2/2" in bobStrip && "32 · 00:00:02.0 · ✓" in bobStrip)
+        assertFalse('\t' in bobStrip)
         val final = Files.readString(receipt)
-        assertTrue("Bob · second · 00:10:00.0" in final && "死亡 1" in final)
+        assertTrue("Bob · second · 00:10:00.0" in final && "死亡 1" in final && "32\t00:00:02.0\t✓" in final)
         race.gradeStrip(bob)
         assertEquals(final, Files.readString(receipt))
         val cleared = race.clearPlayers()
@@ -165,10 +167,11 @@ class GroupMeetTest {
         race.finish(alice, 4000 + 7 * 1200L) // Alice crosses last, Bob has the longer adjusted time.
         assertEquals(listOf("Pine\tT\t00:10:00.0"), rows(race))
         val strip = race.gradeStrip(alice)
-        assertTrue("分点齐全" in strip && "Alice · together · 00:08:00.0" in strip)
+        assertTrue("分点齐全" in strip && "Alice · together · 00:08:00.0" in strip && "41 · 00:00:01.0 · 分点" in strip)
+        assertFalse('\t' in strip)
         assertFalse("Bob · together" in strip)
         val receipt = Files.readString(store.root.resolve("team-demo_Alice_teammatch.txt"))
-        assertTrue("Bob · together · 00:10:00.0" in receipt && "分点" in receipt)
+        assertTrue("Bob · together · 00:10:00.0" in receipt && "41\t00:00:01.0\t分点" in receipt)
         assertEquals(strip, store.load("team-demo").gradeStrip(alice))
     }
 

@@ -260,13 +260,12 @@ class RaceSession internal constructor(
                 ""
             }
             writeAtomically(directory.resolveSibling("${match.name}_$name$suffix.txt"), result.strip().toByteArray())
-            return result.strip(name).trimEnd()
+            return result.strip(name, forChat = true).trimEnd()
         }
         val run = run(player) ?: throw IllegalArgumentException("还没有参赛记录")
         val result = RaceResult.of(match, run) ?: throw IllegalArgumentException("请先到终点完成比赛")
-        val strip = result.strip()
-        writeAtomically(directory.resolveSibling("${match.name}_${run.playerName}.txt"), strip.toByteArray())
-        return strip.trimEnd()
+        writeAtomically(directory.resolveSibling("${match.name}_${run.playerName}.txt"), result.strip().toByteArray())
+        return result.strip(forChat = true).trimEnd()
     }
 
     /** Write `0_stat.txt` and `1_statdetail.txt`; returns the number of summary rows. */

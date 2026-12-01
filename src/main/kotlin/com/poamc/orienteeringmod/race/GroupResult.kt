@@ -83,8 +83,8 @@ internal class GroupResult(
         return "$progress · $qualification · 团队用时 ${formatRaceTime(total)} · $coverage"
     }
 
-    /** A receipt contains every member. In chat each player sees just their own splits. */
-    fun strip(forPlayer: String? = null): String = buildString {
+    /** A receipt contains every member. In chat each player sees just their own splits without tabs. */
+    fun strip(forPlayer: String? = null, forChat: Boolean = forPlayer != null): String = buildString {
         appendLine(match.name)
         appendLine(status())
         for ((index, member) in members.withIndex()) {
@@ -94,13 +94,13 @@ internal class GroupResult(
             if (relay) {
                 append("第 ${index + 1} 棒 · ")
             }
-            appendMember(member)
+            appendMember(member, forChat)
         }
     }
 
-    private fun StringBuilder.appendMember(member: Member) {
+    private fun StringBuilder.appendMember(member: Member, forChat: Boolean) {
         if (published && member.result != null) {
-            append(member.result.personalDetails())
+            append(member.result.personalDetails(forChat))
             return
         }
         val state = when {

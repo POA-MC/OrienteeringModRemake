@@ -156,6 +156,9 @@ data class RacePosition(val x: Double, val y: Double, val z: Double, val dimensi
 
     /** Tab-separated `x y z` columns used by the statistics files. */
     fun columns(): String = String.format(Locale.ROOT, "%.1f\t%.1f\t%.1f", x, y, z)
+
+    /** Comma-separated `x, y, z` coordinates for chat messages. */
+    fun coordinates(): String = String.format(Locale.ROOT, "%.1f, %.1f, %.1f", x, y, z)
 }
 
 /** One control punch: code, match tick and where the runner stood. */

@@ -12,6 +12,7 @@ import java.util.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class RaceStorageTest {
@@ -67,7 +68,29 @@ class RaceStorageTest {
         )
         val strip = loaded.gradeStrip(alice)
         assertEquals(strip, store.load("spring").gradeStrip(alice))
-        assertEquals(strip, Files.readString(root.resolve("spring_Alice.txt")).trimEnd())
+        assertFalse('\t' in strip)
+        assertEquals(
+            listOf(
+                "spring",
+                "Alice · short · 00:00:04.0 · 合格",
+                "32 · 00:00:01.0 · ×",
+                "31 · 00:00:01.0 · ✓",
+                "32 · 00:00:01.0 · ✓",
+                "EN · 00:00:01.0 · ✓",
+            ).joinToString("\n"),
+            strip
+        )
+        assertEquals(
+            listOf(
+                "spring",
+                "Alice · short · 00:00:04.0 · 合格",
+                "32\t00:00:01.0\t×",
+                "31\t00:00:01.0\t✓",
+                "32\t00:00:01.0\t✓",
+                "EN\t00:00:01.0\t✓",
+            ).joinToString("\n"),
+            Files.readString(root.resolve("spring_Alice.txt")).trimEnd()
+        )
         assertTrue(loaded.gradeStrip(bob).contains("不合格"))
     }
 
