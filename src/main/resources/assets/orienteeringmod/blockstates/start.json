@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
-      "model": "orienteeringmod:block/start"
-    }
+    "face=floor,facing=south": {"model": "orienteeringmod:block/start"},
+    "face=floor,facing=west": {"model": "orienteeringmod:block/start", "y": 90},
+    "face=floor,facing=north": {"model": "orienteeringmod:block/start", "y": 180},
+    "face=floor,facing=east": {"model": "orienteeringmod:block/start", "y": 270},
+    "face=wall,facing=north": {"model": "orienteeringmod:block/start_wall"},
+    "face=wall,facing=east": {"model": "orienteeringmod:block/start_wall", "y": 90},
+    "face=wall,facing=south": {"model": "orienteeringmod:block/start_wall", "y": 180},
+    "face=wall,facing=west": {"model": "orienteeringmod:block/start_wall", "y": 270},
+    "face=ceiling,facing=north": {"model": "orienteeringmod:block/start_wall"},
+    "face=ceiling,facing=east": {"model": "orienteeringmod:block/start_wall", "y": 90},
+    "face=ceiling,facing=south": {"model": "orienteeringmod:block/start_wall", "y": 180},
+    "face=ceiling,facing=west": {"model": "orienteeringmod:block/start_wall", "y": 270}
   }
 }

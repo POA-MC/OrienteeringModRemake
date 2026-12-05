@@ -1,6 +1,7 @@
 {
   "parent": "orienteeringmod:block/marker",
   "textures": {
-    "flag": "minecraft:block/blue_concrete"
+    "badge": "orienteeringmod:block/badge_finish",
+    "base": "orienteeringmod:block/base_finish"
   }
 }
