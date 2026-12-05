@@ -1,6 +1,7 @@
 {
   "parent": "orienteeringmod:block/marker",
   "textures": {
-    "flag": "minecraft:block/yellow_concrete"
+    "badge": "orienteeringmod:block/badge_checkpoint",
+    "base": "orienteeringmod:block/base_checkpoint"
   }
 }

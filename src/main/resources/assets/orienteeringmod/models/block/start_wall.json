@@ -1,0 +1,6 @@
+{
+  "parent": "orienteeringmod:block/marker_wall",
+  "textures": {
+    "badge": "orienteeringmod:block/badge_start"
+  }
+}

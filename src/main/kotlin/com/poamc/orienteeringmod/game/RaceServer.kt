@@ -86,12 +86,17 @@ object RaceServer {
     /** Right-click handler for a station block; unnumbered checkpoints open the numbering dialog. */
     fun use(kind: Station, player: ServerPlayer, pos: BlockPos) {
         guarded(player::tell) {
-            val checkpoint = player.level().getBlockEntity(pos) as? CheckpointEntity
+            val level = player.level()
+            val checkpoint = level.getBlockEntity(pos) as? CheckpointEntity
             if (kind == Station.CHECKPOINT && checkpoint != null && checkpoint.code < 0) {
                 CheckpointEditor.open(player, pos)
                 return@guarded
             }
             player.tell(useRaceStation(kind, player, checkpoint))
+            when (kind) {
+                Station.START, Station.CHECKPOINT, Station.FINISH -> RaceSounds.playPunch(level, pos)
+                else -> {}
+            }
         }
     }
 

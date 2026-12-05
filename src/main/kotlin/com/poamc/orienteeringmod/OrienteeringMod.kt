@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer
 import net.minecraft.resources.Identifier
 import com.poamc.orienteeringmod.game.CourseMaps
 import com.poamc.orienteeringmod.game.RaceServer
+import com.poamc.orienteeringmod.game.RaceSounds
 import com.poamc.orienteeringmod.game.Stations
 import com.poamc.orienteeringmod.game.RaceTools
 import com.poamc.orienteeringmod.cartography.TerrainSketch
@@ -16,6 +17,7 @@ object OrienteeringMod : ModInitializer {
         Stations.register()
         CourseMaps.register()
         RaceTools.register()
+        RaceSounds.register()
         RaceServer.register()
         TerrainSketch.register()
     }
